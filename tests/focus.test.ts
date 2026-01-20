@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   focusSession,
   getSupportedTerminals,
-  isMacOS,
   isLinux,
-  isWSL,
+  isMacOS,
   isValidTtyPath,
+  isWSL,
   sanitizeForAppleScript,
 } from '../src/utils/focus.js';
 

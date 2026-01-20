@@ -1,7 +1,11 @@
-import chokidar from 'chokidar';
 import { execFileSync } from 'node:child_process';
+import chokidar from 'chokidar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SESSION_REFRESH_INTERVAL_MS, SESSION_UPDATE_DEBOUNCE_MS, WSL_POLLING_INTERVAL_MS } from '../constants.js';
+import {
+  SESSION_REFRESH_INTERVAL_MS,
+  SESSION_UPDATE_DEBOUNCE_MS,
+  WSL_POLLING_INTERVAL_MS,
+} from '../constants.js';
 import { getSessions, getStorePath } from '../store/file-store.js';
 import type { Session } from '../types/index.js';
 
@@ -11,7 +15,9 @@ const isWSL = (() => {
     const uname = execFileSync('uname', ['-r'], {
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
-    }).trim().toLowerCase();
+    })
+      .trim()
+      .toLowerCase();
     return uname.includes('microsoft') || uname.includes('wsl');
   } catch {
     return false;

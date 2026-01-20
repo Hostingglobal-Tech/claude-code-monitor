@@ -120,7 +120,10 @@ function getPidFromTty(tty: string): number | null {
       stdio: ['pipe', 'pipe', 'pipe'],
     }).trim();
 
-    const pids = result.split('\n').map(p => parseInt(p.trim(), 10)).filter(p => !isNaN(p));
+    const pids = result
+      .split('\n')
+      .map((p) => parseInt(p.trim(), 10))
+      .filter((p) => !Number.isNaN(p));
     return pids.length > 0 ? pids[0] : null;
   } catch {
     return null;
@@ -137,7 +140,7 @@ function getWindowIdFromPid(pid: number): string | null {
       stdio: ['pipe', 'pipe', 'pipe'],
     }).trim();
 
-    const windowIds = result.split('\n').filter(id => id.length > 0);
+    const windowIds = result.split('\n').filter((id) => id.length > 0);
     return windowIds.length > 0 ? windowIds[0] : null;
   } catch {
     return null;
@@ -223,7 +226,9 @@ export function isWSL(): boolean {
     const result = execFileSync('uname', ['-r'], {
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
-    }).trim().toLowerCase();
+    })
+      .trim()
+      .toLowerCase();
     return result.includes('microsoft') || result.includes('wsl');
   } catch {
     return false;
@@ -290,10 +295,7 @@ export function focusSession(tty: string): boolean {
     }
 
     // Native Linux: Try xdotool, then wmctrl
-    const focusStrategies = [
-      () => focusWithXdotool(tty),
-      () => focusWithWmctrl(tty),
-    ];
+    const focusStrategies = [() => focusWithXdotool(tty), () => focusWithWmctrl(tty)];
     return focusStrategies.some((tryFocus) => tryFocus());
   }
 
