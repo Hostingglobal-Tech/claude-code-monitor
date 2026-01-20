@@ -3,6 +3,8 @@ import {
   focusSession,
   getSupportedTerminals,
   isMacOS,
+  isLinux,
+  isWSL,
   isValidTtyPath,
   sanitizeForAppleScript,
 } from '../src/utils/focus.js';
@@ -93,39 +95,59 @@ describe('focus', () => {
     it('should return array of supported terminal names', () => {
       const terminals = getSupportedTerminals();
       expect(Array.isArray(terminals)).toBe(true);
-      expect(terminals).toContain('iTerm2');
-      expect(terminals).toContain('Terminal.app');
-      expect(terminals).toContain('Ghostty');
+      // Platform-specific assertions
+      if (isMacOS()) {
+        expect(terminals).toContain('iTerm2');
+        expect(terminals).toContain('Terminal.app');
+        expect(terminals).toContain('Ghostty');
+      } else if (isLinux()) {
+        // Linux returns at least one entry (either tool-based or "None" message)
+        expect(terminals.length).toBeGreaterThanOrEqual(1);
+      }
     });
 
-    it('should return exactly 3 terminals', () => {
+    it('should return appropriate number of terminals for platform', () => {
       const terminals = getSupportedTerminals();
-      expect(terminals).toHaveLength(3);
+      if (isMacOS()) {
+        expect(terminals).toHaveLength(3);
+      } else if (isLinux()) {
+        // Linux can have 0-2 tool-based entries, or 1 "None" entry, or 1 WSL entry
+        expect(terminals.length).toBeGreaterThanOrEqual(1);
+      }
     });
   });
 
   describe('focusSession', () => {
-    const originalPlatform = process.platform;
-
-    afterEach(() => {
-      Object.defineProperty(process, 'platform', {
-        value: originalPlatform,
-      });
+    it('should return false for invalid tty path', () => {
+      // Invalid paths should return false on any platform
+      expect(focusSession('/invalid/path')).toBe(false);
+      expect(focusSession('')).toBe(false);
     });
 
-    it('should return false for invalid tty path', () => {
-      // Only test on macOS where this check is reached
-      if (process.platform === 'darwin') {
-        expect(focusSession('/invalid/path')).toBe(false);
-        expect(focusSession('')).toBe(false);
+    it('should handle valid tty path gracefully', () => {
+      // On any platform, valid tty path should not throw
+      // (may return false if terminal cannot be focused)
+      const result = focusSession('/dev/pts/0');
+      expect(typeof result).toBe('boolean');
+    });
+  });
+
+  describe('isLinux', () => {
+    it('should return boolean based on platform', () => {
+      const result = isLinux();
+      expect(typeof result).toBe('boolean');
+      if (process.platform === 'linux') {
+        expect(result).toBe(true);
+      } else {
+        expect(result).toBe(false);
       }
     });
+  });
 
-    it('should return false on non-macOS platform', () => {
-      Object.defineProperty(process, 'platform', {
-        value: 'linux',
-      });
-      expect(focusSession('/dev/pts/0')).toBe(false);
+  describe('isWSL', () => {
+    it('should return boolean', () => {
+      const result = isWSL();
+      expect(typeof result).toBe('boolean');
     });
   });
 });
