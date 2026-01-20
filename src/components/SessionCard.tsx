@@ -14,7 +14,8 @@ interface SessionCardProps {
 
 function abbreviateHomePath(path: string | undefined): string {
   if (!path) return '(unknown)';
-  return path.replace(/^\/Users\/[^/]+/, '~');
+  // Support both macOS (/Users/) and Linux (/home/)
+  return path.replace(/^\/(?:Users|home)\/[^/]+/, '~');
 }
 
 export const SessionCard = memo(function SessionCard({

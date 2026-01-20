@@ -1,8 +1,22 @@
 import chokidar from 'chokidar';
+import { execFileSync } from 'node:child_process';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SESSION_REFRESH_INTERVAL_MS, SESSION_UPDATE_DEBOUNCE_MS } from '../constants.js';
+import { SESSION_REFRESH_INTERVAL_MS, SESSION_UPDATE_DEBOUNCE_MS, WSL_POLLING_INTERVAL_MS } from '../constants.js';
 import { getSessions, getStorePath } from '../store/file-store.js';
 import type { Session } from '../types/index.js';
+
+/** Check if running in WSL environment (cached) */
+const isWSL = (() => {
+  try {
+    const uname = execFileSync('uname', ['-r'], {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    }).trim().toLowerCase();
+    return uname.includes('microsoft') || uname.includes('wsl');
+  } catch {
+    return false;
+  }
+})();
 
 export function useSessions(): {
   sessions: Session[];
@@ -41,10 +55,14 @@ export function useSessions(): {
     loadSessions();
 
     // Watch file changes (debounced)
+    // Use polling in WSL as inotify doesn't work reliably across Windows/Linux boundary
     const storePath = getStorePath();
     const watcher = chokidar.watch(storePath, {
       persistent: true,
       ignoreInitial: true,
+      usePolling: isWSL,
+      interval: isWSL ? WSL_POLLING_INTERVAL_MS : undefined,
+      binaryInterval: isWSL ? WSL_POLLING_INTERVAL_MS : undefined,
     });
 
     watcher.on('change', debouncedLoadSessions);

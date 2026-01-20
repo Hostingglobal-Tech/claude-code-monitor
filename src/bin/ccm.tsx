@@ -98,7 +98,7 @@ program
       return;
     }
     for (const session of sessions) {
-      const cwd = session.cwd.replace(/^\/Users\/[^/]+/, '~');
+      const cwd = session.cwd.replace(/^\/(?:Users|home)\/[^/]+/, '~');
       const { symbol } = getStatusDisplay(session.status);
       console.log(`${symbol} ${cwd}`);
     }

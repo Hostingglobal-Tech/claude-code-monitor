@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { SESSION_TIMEOUT_MS, WRITE_DEBOUNCE_MS } from '../constants.js';
@@ -46,12 +46,17 @@ export function readStore(): StoreData {
   }
 }
 
+const STORE_TMP_FILE = join(STORE_DIR, 'sessions.json.tmp');
+
 function flushWrite(): void {
   if (cachedStore) {
     try {
       ensureStoreDir();
       cachedStore.updated_at = new Date().toISOString();
-      writeFileSync(STORE_FILE, JSON.stringify(cachedStore), { encoding: 'utf-8', mode: 0o600 });
+      const data = JSON.stringify(cachedStore);
+      // Atomic write: write to temp file then rename (prevents corruption)
+      writeFileSync(STORE_TMP_FILE, data, { encoding: 'utf-8', mode: 0o600 });
+      renameSync(STORE_TMP_FILE, STORE_FILE);
     } catch {
       // Silently ignore write errors to avoid crashing the hook process
       // Data loss is acceptable as session data is ephemeral
