@@ -56,9 +56,6 @@
   "engines": {
     "node": ">=18.0.0"
   },
-  "os": [
-    "darwin"
-  ],
   "dependencies": {
     "chokidar": "^4.0.3",
     "commander": "^13.1.0",
